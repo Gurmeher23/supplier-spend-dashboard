@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>Supplier Spend & Risk</title>
+<style>
+ body{font:15px system-ui,sans-serif;margin:2rem;max-width:820px;color:#222}
+ h1{color:#1a3c8f} .bar{height:20px;background:#1a3c8f;border-radius:3px}
+ table{border-collapse:collapse;width:100%;margin:.5rem 0} td,th{padding:6px 8px;text-align:left;border-bottom:1px solid #eee}
+ .flag{background:#fff4f4;border-left:3px solid #c0392b;padding:6px 10px;margin:4px 0;border-radius:3px}
+ input{width:70%;padding:8px} button{padding:8px 14px;background:#1a3c8f;color:#fff;border:0;border-radius:4px}
+ #ans{background:#f6f8ff;padding:10px;border-radius:6px;margin-top:8px}
+</style></head>
+<body>
+<h1>Supplier Spend &amp; Risk</h1>
+<h3>Spend by supplier</h3><table id="sup"></table>
+<h3>Risk flags</h3><div id="flags"></div>
+<h3>Ask a question</h3>
+<input id="q" placeholder="e.g. which suppliers concentrate category spend?"><button onclick="ask()">Ask</button>
+<div id="ans"></div>
+<script>
+async function load(){
+  const s=await (await fetch('/api/spend/by-supplier')).json();
+  const max=Math.max(...Object.values(s));
+  document.getElementById('sup').innerHTML=Object.entries(s).map(([k,v])=>
+    `<tr><td>${k}</td><td>${v.toLocaleString()}</td><td style="width:40%"><div class="bar" style="width:${100*v/max}%"></div></td></tr>`).join('');
+  const f=await (await fetch('/api/risk/flags')).json();
+  document.getElementById('flags').innerHTML=f.map(x=>`<div class="flag"><b>${x.type}</b> - ${JSON.stringify(x)}</div>`).join('');
+}
+async function ask(){
+  const r=await (await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({question:document.getElementById('q').value})})).json();
+  document.getElementById('ans').innerHTML='<b>'+r.answer+'</b><pre>'+JSON.stringify(r.data||r.flags||{},null,2)+'</pre>';
+}
+load();
+</script>
+</body></html>
